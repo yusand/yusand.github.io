@@ -131,7 +131,8 @@
     font-size: 14px;
     line-height: 1.7;
     margin-top: 4px;
-    animation: fadeIn 0.3s ease;
+    word-break: break-word;
+    min-height: 20px;
   }
 
   /* 回答正文 */
@@ -139,61 +140,9 @@
     font-size: 16px;
     line-height: 1.7;
     color: #1e1e1e;
+    word-break: break-word;
+    min-height: 20px;
   }
-
-  /* 代码块 */
-  .code-container {
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    overflow: hidden;
-    margin-top: 8px;
-    background: #ffffff;
-  }
-
-  .code-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 16px;
-    background-color: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
-    font-size: 13px;
-    color: #555;
-  }
-
-  .code-actions {
-    display: flex;
-    gap: 16px;
-  }
-
-  .code-actions button {
-    background: none;
-    border: none;
-    color: #666;
-    cursor: pointer;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    transition: color 0.2s;
-  }
-
-  .code-actions button:hover { color: #111; }
-
-  .code-body {
-    padding: 16px;
-    overflow-x: auto;
-    font-family: "Fira Code", Consolas, Monaco, monospace;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #333;
-  }
-
-  /* 简单代码高亮 */
-  .c-tag { color: #2563eb; }
-  .c-attr { color: #d97706; }
-  .c-val { color: #059669; }
-  .c-prop { color: #7c3aed; }
 
   /* 底部输入区 */
   .bottom-bar {
@@ -230,7 +179,7 @@
     box-shadow: 0 4px 24px rgba(168, 184, 254, 0.15);
   }
 
-  textarea {
+  textarea#msgInput {
     width: 100%;
     border: none;
     outline: none;
@@ -245,7 +194,7 @@
     color: #1e1e1e;
   }
 
-  textarea::placeholder { color: #999; }
+  textarea#msgInput::placeholder { color: #999; }
 
   .toolbar {
     display: flex;
@@ -326,6 +275,118 @@
     font-size: 12px;
     color: #bbb;
   }
+
+  /* ====== 设置弹窗样式 ====== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(2px);
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal-content {
+    background: #ffffff;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 520px;
+    padding: 24px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .modal-header h3 {
+    font-size: 18px;
+    color: #1e1e1e;
+    font-weight: 600;
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: #999;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .close-btn:hover { color: #333; }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .form-group label span {
+    color: #999;
+    font-weight: normal;
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+  .form-group textarea {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+    color: #1e1e1e;
+    background: #fafafa;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .form-group textarea:focus {
+    border-color: #a8b8fe;
+    background: #ffffff;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+  }
+
+  .save-btn {
+    padding: 10px 24px;
+    background: #a8b8fe;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .save-btn:hover { background: #8da2fd; }
 </style>
 </head>
 <body>
@@ -355,7 +416,7 @@
             </button>
           </div>
           <div class="toolbar-right">
-            <button class="attach-btn">
+            <button class="attach-btn" id="attachBtn" title="设置回复模板">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
             </button>
             <button class="send-btn" id="sendBtn">
@@ -368,26 +429,157 @@
     </div>
   </div>
 
+  <!-- 设置弹窗 -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>自定义回复设置</h3>
+        <button class="close-btn" id="closeModalBtn">×</button>
+      </div>
+      
+      <div class="form-group">
+        <label>思考过程 <span>（支持 &lt;br&gt; 换行，&lt;text&gt; 代表提问内容）</span></label>
+        <textarea id="settingThink" rows="4" placeholder="输入 AI 的思考过程模板..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>回复内容 <span>（支持 &lt;br&gt; 换行，&lt;text&gt; 代表提问内容）</span></label>
+        <textarea id="settingAnswer" rows="4" placeholder="输入 AI 的回复内容模板..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button class="save-btn" id="saveSettingsBtn">保存并关闭</button>
+      </div>
+    </div>
+  </div>
+
 <script>
+  // 元素引用
   const chatList = document.getElementById('chatList');
   const msgInput = document.getElementById('msgInput');
   const sendBtn  = document.getElementById('sendBtn');
+  
+  const attachBtn = document.getElementById('attachBtn');
+  const settingsModal = document.getElementById('settingsModal');
+  const settingThink = document.getElementById('settingThink');
+  const settingAnswer = document.getElementById('settingAnswer');
+  const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+  const closeModalBtn = document.getElementById('closeModalBtn');
 
+  // 默认配置
+  let config = {
+    think: '用户问我：<text><br><br>应该是蒋顾杰',
+    answer: '是蒋顾杰。'
+  };
+
+  // HTML 转义，防止 XSS（因为我们需要用 innerHTML 渲染 <br>）
+  function escapeHTML(str) {
+    return str.replace(/[&<>'"]/g, 
+      tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+      }[tag] || tag)
+    );
+  }
+
+  // 滚动到底部
   function scrollToBottom() {
     const main = document.querySelector('.main-content');
     main.scrollTop = main.scrollHeight;
   }
 
-  function sendMessage() {
+  // 初始化弹窗内容
+  function initModal() {
+    settingThink.value = config.think;
+    settingAnswer.value = config.answer;
+  }
+  initModal();
+
+  // 打开弹窗
+  attachBtn.addEventListener('click', () => {
+    initModal();
+    settingsModal.classList.add('active');
+    msgInput.blur();
+  });
+
+  // 关闭弹窗（按钮）
+  closeModalBtn.addEventListener('click', () => {
+    settingsModal.classList.remove('active');
+  });
+
+  // 关闭弹窗（点击遮罩层）
+  settingsModal.addEventListener('click', (e) => {
+    if (e.target === settingsModal) {
+      settingsModal.classList.remove('active');
+    }
+  });
+
+  // 保存设置
+  saveSettingsBtn.addEventListener('click', () => {
+    config.think = settingThink.value.trim() || '无思考过程';
+    config.answer = settingAnswer.value.trim() || '无回复内容';
+    settingsModal.classList.remove('active');
+  });
+
+  // ===== 打字机核心逻辑 =====
+  // 逐字输出 HTML 内容，支持保留 <br> 等标签
+  function typeHTML(element, htmlString, speed = 25) {
+    return new Promise((resolve) => {
+      let index = 0;
+      let currentHTML = '';
+      const len = htmlString.length;
+
+      function type() {
+        // 若打字过程中用户又发了新消息，或者元素被移除，可在此打断（可选）
+        if (index >= len) {
+          resolve();
+          return;
+        }
+
+        // 处理 HTML 标签（如 <br>），遇到 < 开头就找到 > 并一次性输出整个标签
+        if (htmlString[index] === '<') {
+          const end = htmlString.indexOf('>', index);
+          if (end !== -1) {
+            currentHTML += htmlString.substring(index, end + 1);
+            element.innerHTML = currentHTML;
+            index = end + 1;
+            // 标签瞬间显示，接着打下一个字符
+            type();
+            return;
+          }
+        }
+
+        // 处理普通文本字符
+        currentHTML += htmlString[index];
+        element.innerHTML = currentHTML;
+        index++;
+        
+        scrollToBottom();
+
+        setTimeout(type, speed);
+      }
+
+      type();
+    });
+  }
+
+  // 发送消息逻辑
+  async function sendMessage() {
     const text = msgInput.value.trim();
     if (!text) return;
+
+    // 对用户输入进行转义，防止破坏结构
+    const safeText = escapeHTML(text);
 
     // 1. 添加用户消息
     const userWrap = document.createElement('div');
     userWrap.className = 'user-msg-wrapper';
     const userMsg = document.createElement('div');
     userMsg.className = 'user-msg';
-    userMsg.textContent = text;
+    userMsg.textContent = text; // 用户消息直接显示原文字
     userWrap.appendChild(userMsg);
     chatList.appendChild(userWrap);
 
@@ -406,28 +598,33 @@
     chatList.appendChild(aiMsg);
     scrollToBottom();
 
-    // 3. 模拟 1.5 秒后输出结果
-    setTimeout(() => {
+    // 3. 模拟延迟后开始打字输出
+    setTimeout(async () => {
+      // 3.1 思考完成，更新头部状态
       thinkHeader.className = 'think-header';
       thinkHeader.innerHTML = '<div class="think-icon"></div> 已思考（用时 1 秒）<span class="arrow">⌄</span>';
 
-      // 思考过程内容
+      // 3.2 创建思考内容容器并开始打字
       const thinkContent = document.createElement('div');
       thinkContent.className = 'think-content';
-      thinkContent.innerHTML = `用户问我：${text}<br><br>应该是蒋顾杰`;
       aiMsg.appendChild(thinkContent);
+      
+      const thinkHtml = config.think.replace(/<text>/g, safeText);
+      await typeHTML(thinkContent, thinkHtml, 20); // 思考内容打字速度快一点
 
-      // 回答正文
+      // 3.3 思考打完，创建回复内容容器并开始打字
       const answerText = document.createElement('div');
       answerText.className = 'answer-text';
-      answerText.innerHTML = '是蒋顾杰。';
       aiMsg.appendChild(answerText);
+      
+      const answerHtml = config.answer.replace(/<text>/g, safeText);
+      await typeHTML(answerText, answerHtml, 30); // 回复内容打字速度正常
 
       scrollToBottom();
     }, 1500);
   }
 
-  // 点击发送
+  // 点击发送按钮
   sendBtn.addEventListener('click', sendMessage);
 
   // 回车发送（Shift+Enter 换行）
