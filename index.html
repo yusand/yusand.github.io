@@ -144,6 +144,51 @@
     min-height: 20px;
   }
 
+  /* 朗读按钮栏 */
+  .answer-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .ai-msg:hover .answer-actions,
+  .answer-actions.active {
+    opacity: 1;
+  }
+
+  .speak-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 4px 10px;
+    color: #888;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .speak-btn:hover {
+    background: #f3f4f6;
+    color: #333;
+  }
+
+  .speak-btn.speaking {
+    color: #6366f1;
+    background: #e0e7ff;
+    border-color: #c7d2fe;
+  }
+
+  .speak-btn svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+  }
+
   /* 底部输入区 */
   .bottom-bar {
     padding: 0 20px 10px;
@@ -472,7 +517,7 @@
     answer: '是蒋顾杰。'
   };
 
-  // HTML 转义，防止 XSS（因为我们需要用 innerHTML 渲染 <br>）
+  // HTML 转义，防止 XSS
   function escapeHTML(str) {
     return str.replace(/[&<>'"]/g, 
       tag => ({
@@ -498,19 +543,17 @@
   }
   initModal();
 
-  // 打开弹窗
+  // 打开/关闭弹窗事件
   attachBtn.addEventListener('click', () => {
     initModal();
     settingsModal.classList.add('active');
     msgInput.blur();
   });
 
-  // 关闭弹窗（按钮）
   closeModalBtn.addEventListener('click', () => {
     settingsModal.classList.remove('active');
   });
 
-  // 关闭弹窗（点击遮罩层）
   settingsModal.addEventListener('click', (e) => {
     if (e.target === settingsModal) {
       settingsModal.classList.remove('active');
@@ -525,7 +568,6 @@
   });
 
   // ===== 打字机核心逻辑 =====
-  // 逐字输出 HTML 内容，支持保留 <br> 等标签
   function typeHTML(element, htmlString, speed = 25) {
     return new Promise((resolve) => {
       let index = 0;
@@ -533,32 +575,28 @@
       const len = htmlString.length;
 
       function type() {
-        // 若打字过程中用户又发了新消息，或者元素被移除，可在此打断（可选）
         if (index >= len) {
           resolve();
           return;
         }
 
-        // 处理 HTML 标签（如 <br>），遇到 < 开头就找到 > 并一次性输出整个标签
+        // 处理 HTML 标签（如 <br>）
         if (htmlString[index] === '<') {
           const end = htmlString.indexOf('>', index);
           if (end !== -1) {
             currentHTML += htmlString.substring(index, end + 1);
             element.innerHTML = currentHTML;
             index = end + 1;
-            // 标签瞬间显示，接着打下一个字符
             type();
             return;
           }
         }
 
-        // 处理普通文本字符
         currentHTML += htmlString[index];
         element.innerHTML = currentHTML;
         index++;
         
         scrollToBottom();
-
         setTimeout(type, speed);
       }
 
@@ -566,12 +604,65 @@
     });
   }
 
-  // 发送消息逻辑
+  // ===== 朗读功能核心逻辑 =====
+  let currentUtterance = null;
+
+  function speakText(text, btnElement) {
+    // 如果浏览器不支持语音合成，直接提示
+    if (!('speechSynthesis' in window)) {
+      alert('您的浏览器不支持语音朗读功能。');
+      return;
+    }
+
+    // 如果当前正在朗读，且点击的是同一个按钮，则停止朗读
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      if (btnElement.classList.contains('speaking')) {
+        resetSpeakBtn(btnElement);
+        return;
+      }
+    }
+
+    // 重置所有朗读按钮的状态
+    document.querySelectorAll('.speak-btn').forEach(btn => resetSpeakBtn(btn));
+
+    // 去掉文本中的 HTML 标签（保留换行感）
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = text;
+    const plainText = tempDiv.textContent || tempDiv.innerText || "";
+
+    if (!plainText.trim()) return;
+
+    // 创建语音对象
+    currentUtterance = new SpeechSynthesisUtterance(plainText);
+    currentUtterance.lang = 'zh-CN'; // 设置为中文
+    currentUtterance.rate = 1.0;     // 语速
+
+    // 开始朗读状态
+    btnElement.classList.add('speaking');
+    btnElement.innerHTML = `
+      <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg> 停止
+    `;
+
+    // 朗读结束或报错时恢复按钮
+    currentUtterance.onend = () => resetSpeakBtn(btnElement);
+    currentUtterance.onerror = () => resetSpeakBtn(btnElement);
+
+    window.speechSynthesis.speak(currentUtterance);
+  }
+
+  function resetSpeakBtn(btnElement) {
+    btnElement.classList.remove('speaking');
+    btnElement.innerHTML = `
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg> 朗读
+    `;
+  }
+
+  // ===== 发送消息逻辑 =====
   async function sendMessage() {
     const text = msgInput.value.trim();
     if (!text) return;
 
-    // 对用户输入进行转义，防止破坏结构
     const safeText = escapeHTML(text);
 
     // 1. 添加用户消息
@@ -579,7 +670,7 @@
     userWrap.className = 'user-msg-wrapper';
     const userMsg = document.createElement('div');
     userMsg.className = 'user-msg';
-    userMsg.textContent = text; // 用户消息直接显示原文字
+    userMsg.textContent = text;
     userWrap.appendChild(userMsg);
     chatList.appendChild(userWrap);
 
@@ -598,36 +689,57 @@
     chatList.appendChild(aiMsg);
     scrollToBottom();
 
-    // 3. 模拟延迟后开始打字输出
+    // 3. 模拟延迟后开始打字
     setTimeout(async () => {
-      // 3.1 思考完成，更新头部状态
+      // 3.1 更新头部状态
       thinkHeader.className = 'think-header';
       thinkHeader.innerHTML = '<div class="think-icon"></div> 已思考（用时 1 秒）<span class="arrow">⌄</span>';
 
-      // 3.2 创建思考内容容器并开始打字
+      // 3.2 思考内容打字机
       const thinkContent = document.createElement('div');
       thinkContent.className = 'think-content';
       aiMsg.appendChild(thinkContent);
       
       const thinkHtml = config.think.replace(/<text>/g, safeText);
-      await typeHTML(thinkContent, thinkHtml, 20); // 思考内容打字速度快一点
+      await typeHTML(thinkContent, thinkHtml, 20);
 
-      // 3.3 思考打完，创建回复内容容器并开始打字
+      // 3.3 回复内容打字机
       const answerText = document.createElement('div');
       answerText.className = 'answer-text';
       aiMsg.appendChild(answerText);
       
       const answerHtml = config.answer.replace(/<text>/g, safeText);
-      await typeHTML(answerText, answerHtml, 30); // 回复内容打字速度正常
+      await typeHTML(answerText, answerHtml, 30);
 
       scrollToBottom();
+
+      // 3.4 打字完成后，添加朗读操作栏
+      const actionBar = document.createElement('div');
+      actionBar.className = 'answer-actions active';
+      
+      const speakBtn = document.createElement('button');
+      speakBtn.className = 'speak-btn';
+      speakBtn.innerHTML = `
+        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg> 朗读
+      `;
+      
+      // 绑定点击事件
+      speakBtn.addEventListener('click', () => {
+        speakText(answerText.innerHTML, speakBtn);
+      });
+
+      actionBar.appendChild(speakBtn);
+      aiMsg.appendChild(actionBar);
+      
+      scrollToBottom();
+
     }, 1500);
   }
 
   // 点击发送按钮
   sendBtn.addEventListener('click', sendMessage);
 
-  // 回车发送（Shift+Enter 换行）
+  // 回车发送
   msgInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
